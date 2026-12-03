@@ -34,7 +34,7 @@ def test_xgboost_pruning_callback_call() -> None:
 
 def test_xgboost_pruning_callback() -> None:
     def objective(trial: optuna.trial.Trial) -> float:
-        dtrain = xgb.DMatrix(np.asarray([[1.0]]), label=[1.0])
+        dtrain = xgb.DMatrix(np.asarray([[0.0], [1.0]]), label=[0.0, 1.0])
         dtest = xgb.DMatrix(np.asarray([[1.0]]), label=[1.0])
 
         pruning_callback = XGBoostPruningCallback(trial, "validation-logloss")
@@ -60,13 +60,14 @@ def test_xgboost_pruning_callback() -> None:
 
 def test_xgboost_pruning_callback_cv() -> None:
     def objective(trial: optuna.trial.Trial) -> float:
-        dtrain = xgb.DMatrix(np.ones((2, 1)), label=[1.0, 1.0])
+        dtrain = xgb.DMatrix(np.arange(4).reshape(-1, 1), label=[0.0, 1.0, 0.0, 1.0])
         params = {
             "objective": "binary:logistic",
         }
 
         pruning_callback = XGBoostPruningCallback(trial, "test-logloss")
-        xgb.cv(params, dtrain, callbacks=[pruning_callback], nfold=2)
+        # Keep both classes in each training fold.
+        xgb.cv(params, dtrain, callbacks=[pruning_callback], nfold=2, shuffle=False)
         return 1.0
 
     study = optuna.create_study(pruner=DeterministicPruner(True))
