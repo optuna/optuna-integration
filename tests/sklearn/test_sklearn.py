@@ -89,7 +89,10 @@ def test_make_indexable() -> None:
     x3 = [1, 2, 3]
 
     assert hasattr(_make_indexable(x1), "__getitem__")
-    assert hasattr(_make_indexable(x2), "__getitem__")
+    for sparse_matrix in (x2, x2.tocsr()):
+        indexable = _make_indexable(sparse_matrix)
+        assert isinstance(indexable, sp.sparse.csr_matrix)
+        np.testing.assert_array_equal(indexable.toarray(), x1)
     assert hasattr(_make_indexable(x3), "__getitem__")
     assert _make_indexable(None) is None
 

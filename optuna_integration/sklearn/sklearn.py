@@ -97,7 +97,7 @@ def _is_arraylike(x: Any) -> bool:
 def _make_indexable(iterable: IterableType) -> IndexableType:
     tocsr_func = getattr(iterable, "tocsr", None)
     if tocsr_func is not None and sp.sparse.issparse(iterable):
-        return tocsr_func(iterable)
+        return tocsr_func()
     elif hasattr(iterable, "__getitem__") or hasattr(iterable, "iloc"):
         return iterable
     elif iterable is None:
