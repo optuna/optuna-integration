@@ -213,7 +213,9 @@ def test_should_prune(storage_mode: str, is_pruning: bool) -> None:
             trial = TorchDistributedTrial(None)
 
         trial.report(1, 0)
-        assert trial.should_prune() == is_pruning
+        should_prune = trial.should_prune()
+        assert isinstance(should_prune, bool)
+        assert should_prune is is_pruning
 
 
 @pytest.mark.filterwarnings("ignore::optuna.exceptions.ExperimentalWarning")
@@ -424,3 +426,36 @@ def test_pass_frozen_trial_to_torch_distributed(storage_mode: str) -> None:
         best_trial = study.best_trial
 
         objective(best_trial)
+
+
+@pytest.mark.filterwarnings("ignore::optuna.exceptions.ExperimentalWarning")
+def test_suggest_float_preserves_float64_precision() -> None:
+    with StorageSupplier("sqlite") as storage:
+        if dist.get_rank() == 0:
+            study = optuna.create_study(storage=storage)
+            trial = TorchDistributedTrial(study.ask())
+        else:
+            trial = TorchDistributedTrial(None)
+
+        x_exact = trial.suggest_float("x_exact", 1e-7, 1e-7)
+        assert x_exact == 1e-7
+        assert x_exact == trial.params["x_exact"]
+
+        x_sampled = trial.suggest_float("x_sampled", 0.0, 1.0)
+        assert x_sampled == trial.params["x_sampled"]
+
+
+@pytest.mark.filterwarnings("ignore::optuna.exceptions.ExperimentalWarning")
+def test_suggest_int_supports_64bit_integers() -> None:
+    with StorageSupplier("sqlite") as storage:
+        if dist.get_rank() == 0:
+            study = optuna.create_study(storage=storage)
+            trial = TorchDistributedTrial(study.ask())
+        else:
+            trial = TorchDistributedTrial(None)
+
+        low = 2**31
+        high = 2**32 - 1
+        x = trial.suggest_int("seed", low, high)
+        assert low <= x <= high
+        assert x == trial.params["seed"]
