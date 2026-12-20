@@ -167,7 +167,7 @@ class TorchDistributedTrial(optuna.trial.BaseTrial):
             assert self._delegate is not None
             return self._delegate.suggest_float(name, low, high, step=step, log=log)
 
-        return self._call_and_communicate(func, torch.float)
+        return self._call_and_communicate(func, torch.float64)
 
     @deprecated_func("3.0.0", "6.0.0", text=_suggest_deprecated_msg.format(args=""))
     def suggest_uniform(self, name: str, low: float, high: float) -> float:
@@ -183,11 +183,11 @@ class TorchDistributedTrial(optuna.trial.BaseTrial):
 
     @broadcast_properties
     def suggest_int(self, name: str, low: int, high: int, step: int = 1, log: bool = False) -> int:
-        def func() -> float:
+        def func() -> int:
             assert self._delegate is not None
             return self._delegate.suggest_int(name, low, high, step=step, log=log)
 
-        return self._call_and_communicate(func, torch.int)
+        return self._call_and_communicate(func, torch.int64)
 
     @overload
     def suggest_categorical(self, name: str, choices: Sequence[None]) -> None: ...  # noqa: E704
@@ -244,7 +244,7 @@ class TorchDistributedTrial(optuna.trial.BaseTrial):
 
         # torch.bool seems to be the correct type, but the communication fails
         # due to the RuntimeError.
-        return self._call_and_communicate(func, torch.uint8)
+        return bool(self._call_and_communicate(func, torch.uint8))
 
     @broadcast_properties
     def set_user_attr(self, key: str, value: Any) -> None:
