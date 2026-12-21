@@ -42,6 +42,6 @@ jobs:
         uv run isort .
 
     - name: Reviewdog
-      uses: reviewdog/action-suggester@95254c360fe5183a37b8c53233acf8c293af9ffb  # v1
+      uses: reviewdog/action-suggester@994cc567872c7c30e516716cbbb71eb366e6e2d9  # v1
       with:
         tool_name: formatters
