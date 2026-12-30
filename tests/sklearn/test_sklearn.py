@@ -235,6 +235,33 @@ def test_cv_results_with_failed_trials(enable_pruning: bool, alphas: list[float]
     assert all(len(values) == len(trials) for values in results.values())
 
 
+@pytest.mark.parametrize("return_train_score", [True, False])
+@pytest.mark.filterwarnings("ignore::RuntimeWarning")
+def test_cv_results_when_all_folds_fail(return_train_score: bool) -> None:
+    X, y = make_blobs(n_samples=20, centers=2, random_state=0)
+    with pytest.warns(ExperimentalWarning):
+        search = OptunaSearchCV(
+            SGDClassifier(),
+            {"alpha": distributions.FloatDistribution(-1.0, -1.0)},
+            cv=2,
+            n_trials=1,
+            error_score=-1.0,
+            refit=False,
+            return_train_score=return_train_score,
+        )
+
+    search.fit(X, y)
+
+    results = search.cv_results_
+    assert results["mean_test_score"] == [-1.0]
+    if return_train_score:
+        assert results["split0_train_score"] == results["split1_train_score"] == [-1.0]
+        assert results["mean_train_score"] == [-1.0]
+        assert results["std_train_score"] == [0.0]
+    else:
+        assert not any(key.endswith("_train_score") for key in results)
+
+
 def test_cv_results_without_trials() -> None:
     X, y = make_blobs(n_samples=20, centers=2, random_state=0)
     with pytest.warns(ExperimentalWarning):

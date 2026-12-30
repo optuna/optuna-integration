@@ -269,6 +269,8 @@ class _Objective:
                     "score_time": score_time,
                     "test_score": test_score,
                 }
+                if self.return_train_score:
+                    scores["train_score"] = test_score.copy()
 
         self._store_scores(trial, scores)
 
